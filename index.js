@@ -19,7 +19,7 @@ async function startBot() {
       const code = await sock.requestPairingCode(phoneNumber);
       console.log('PAIRING CODE:', code);
     } catch (e) {
-    console.log('Pairing failed');
+    console.log('Pairing failed',e.message);
 
       return;
     }

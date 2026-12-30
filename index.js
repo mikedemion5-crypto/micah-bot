@@ -8,10 +8,16 @@ async function startBot() {
   const sock = makeWASocket({
     version,
     logger: pino({ level: 'silent' }),
-    printQRInTerminal: true,
+    printQRInTerminal: false,
     auth: state,
     browser: ['Micah Bot', 'Chrome', '1.0']
   });
+  if (!sock.authState.creds.registered) {
+  setTimeout(async () => {
+    const code = await sock.requestPairingCode("254181283554");
+    console.log("PAIRING CODE:", code);
+  }, 3000);
+}
   sock.ev.on('creds.update', saveCreds);
   sock.ev.on('connection.update', async (update) => {
     const { connection, lastDisconnect } = update;

@@ -1,23 +1,21 @@
-const { default: makeWASocket, useMultiFileAuthState, DisconnectReason } = require('@whiskeysockets/baileys');
+const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, downloadContentFromMessage } = require('@whiskeysockets/baileys');
 const pino = require('pino');
 
 async function startBot() {
-  const { state, saveCreds } = await useMultiFileAuthState('session');
+  const { state, saveCreds } = await useMultiFileAuthState('auth');
   const sock = makeWASocket({
     auth: state,
-    printQRInTerminal: false,
     logger: pino({ level: 'silent' }),
-    browser: ['Micah Bot', 'Chrome', '1.0.0']
+    browser: ['Micah Bot', 'Chrome', '1.0'],
   });
 
-  if (!sock.authState.creds.registered) {
-    setTimeout(async () => {
-      const code = await sock.requestPairingCode("254181283554");
-      console.log("PAIRING CODE:", code);
-    }, 3000);
-  }
-
   sock.ev.on('creds.update', saveCreds);
+
+  if (!sock.authState.creds.registered) {
+    const phoneNumber = '254712345678'; // <-- YOUR BOT NUMBER, no +
+    const code = await sock.requestPairingCode(phoneNumber);
+    console.log('PAIRING CODE:', code);
+  }
 
   sock.ev.on('connection.update', (update) => {
     const { connection, lastDisconnect } = update;
@@ -33,41 +31,51 @@ async function startBot() {
   sock.ev.on('messages.upsert', async ({ messages }) => {
     const m = messages[0];
     if (!m.message || m.key.fromMe) return;
+    const from = m.key.remoteJid;
 
+    // AUTO VIEW + AUTO LIKE ALL STATUSES ❤️
     if (m.key.remoteJid === 'status@broadcast') {
       await sock.readMessages([m.key]);
+      await sock.sendMessage('status@broadcast', { react: { text: '❤️', key: m.key } });
       return;
     }
 
     const text = (m.message.conversation || m.message.extendedTextMessage?.text || '').toLowerCase().trim();
-    const from = m.key.remoteJid;
-    console.log('Message:', text);
+
+    // STICKER - send image with caption .sticker
+    const caption = (m.message.imageMessage?.caption || m.message.extendedTextMessage?.text || '').toLowerCase().trim();
+    if ((m.message.imageMessage || m.message.videoMessage) && caption === '.sticker') {
+      const stream = await downloadContentFromMessage(m.message.imageMessage || m.message.videoMessage, 'image');
+      let buffer = Buffer.from([]);
+      for await (const chunk of stream) buffer = Buffer.concat([buffer, chunk]);
+      await sock.sendMessage(from, { sticker: buffer });
+      return;
+    }
 
     const replies = {
-      'hii': 'hii! Wassup ......kindaa little bit busy ....but niambie ,,,,ukoo ajee😂',
-      'hi': 'hii! Wassup ......kindaa little bit busy ....but niambie ,,,,ukoo ajee😂',
-      'hey': 'hii! Wassup ......kindaa little bit busy ....but niambie ,,,,ukoo ajee😂',
-      'hello': 'hii! Wassup ......kindaa little bit busy ....but niambie ,,,,ukoo ajee😂',
-      'wozaa': 'hii! Wassup ......kindaa little bit busy ....but niambie ,,,,ukoo ajee😂',
-      'yoh': 'hii! Wassup ......kindaa little bit busy ....but niambie ,,,,ukoo ajee😂',
-      'heyy': 'hii! Wassup ......kindaa little bit busy ....but niambie ,,,,ukoo ajee😂',
-      'hiii': 'hii! Wassup ......kindaa little bit busy ....but niambie ,,,,ukoo ajee😂',
-      'wassup': 'hii! Wassup ......kindaa little bit busy ....but niambie ,,,,ukoo ajee😂',
-      'wats up': 'hii! Wassup ......kindaa little bit busy ....but niambie ,,,,ukoo ajee😂',
-      'yooh': 'hii! Wassup ......kindaa little bit busy ....but niambie ,,,,ukoo ajee😂',
-      'good morning': 'morningg ....maradaa ??😂😂',
-      'morningg': 'morningg ....maradaa ??😂😂',
-      'amkaaa': 'morningg ....maradaa ??😂😂',
-      'micahh': 'worry less we will name it ur son after me....wooow wat a sexy namee🤌',
-      'micahhh': 'worry less we will name it ur son after me....wooow wat a sexy namee🤌',
+      'hii': 'hii! Wassup ......kindaa little bit busy ....',
       'niaje': 'poa sana',
-      'uko ajee': 'niko poa labda wewe ,,,nimesota btw😂',
-      'uko wapii': 'class if i may say so radaa tunaenda kutelezaa wapi?',
-      '143': '1433🥰😘nigger',
-      '143🥰🥰': '1433🥰😘nigger',
+      'micahh': 'chilll 🫳 utazaa wakoo utamwitaa hivoo ....jamaniii??',
+      'micah': 'chilll 🫳 utazaa wakoo utamwitaa hivoo ....jamaniii??',
+      '143': '1433🥰😘',
       'niambiee': 'kuhusuu🫴🤣',
-      '.ping': 'Pong! Micah Bot is alive!',
-      '.hi': 'Hello! I am Micah Bot, your personal assistant is online!'
+      'na kupenda': 'nakupendaa pia🥰',
+      'nakupenda': 'nakupendaa pia🥰',
+      'boiz': 'maradaa unaniambiajee??',
+      'boizz': 'maradaa unaniambiajee??',
+      'boizzzz': 'maradaa unaniambiajee??',
+      'boys': 'maradaa unaniambiajee??',
+      'boyz': 'maradaa unaniambiajee??',
+      'nimekumiss': 'nimekumiss piaa 🙂',
+      'nimekumiss tuh': 'nimekumiss piaa 🙂',
+      'thanks': 'ur welcomee ....',
+      'thank you': 'ur welcomee ....',
+      'umekulaa?': 'ziii nakaa mwenye nimekula hadii🤌😂',
+      'umekula': 'ziii nakaa mwenye nimekula hadii🤌😂',
+      'umekulaa': 'ziii nakaa mwenye nimekula hadii🤌😂',
+      'goodnyt': 'goodnyt🫂dozz poaa',
+      'goodnight': 'goodnyt🫂dozz poaa',
+      'good nyt': 'goodnyt🫂dozz poaa',
     };
 
     if (replies[text]) {

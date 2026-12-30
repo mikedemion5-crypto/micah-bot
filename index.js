@@ -15,8 +15,9 @@ async function startBot() {
 
   if (!sock.authState.creds.registered) {
     const phoneNumber = '254181283554'; // <-- YOUR BOT NUMBER, no +
-    try {
-      const code = await sock.requestPairingCode(phoneNumber);
+   try {
+     await new Promise(r => setTimeout(r, 5000));
+     const code = await sock.requestPairingCode(phoneNumber);
       console.log('PAIRING CODE:', code);
     } catch (e) {
     console.log('Pairing failed',e.message);

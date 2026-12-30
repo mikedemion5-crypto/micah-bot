@@ -14,7 +14,7 @@ async function startBot() {
   sock.ev.on('creds.update', saveCreds);
 
   if (!sock.authState.creds.registered) {
-    const phoneNumber = '254712345678'; // <-- YOUR BOT NUMBER, no +
+    const phoneNumber = '254181283554'; // <-- YOUR BOT NUMBER, no +
     try {
       const code = await sock.requestPairingCode(phoneNumber);
       console.log('PAIRING CODE:', code);

@@ -1,3 +1,5 @@
+const http = require('http');
+http.createServer((req,res)=>res.end('Micah Bot is running')).listen(process.env.PORT || 3000);
 const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, downloadContentFromMessage } = require('@whiskeysockets/baileys');
 const pino = require('pino');
 
@@ -17,8 +19,8 @@ async function startBot() {
       const code = await sock.requestPairingCode(phoneNumber);
       console.log('PAIRING CODE:', code);
     } catch (e) {
-      console.log('Pairing failed, retry in 30s...', e.message);
-      setTimeout(() => startBot(), 30000);
+    console.log('Pairing failed');
+
       return;
     }
   }
